@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Органайзер по месяцам и неделям</title>
+
+  <style>
+    :root{
+      --bg:#f4f7fb; --sheet:#fff; --ink:#1f2a37; --muted:#6b7280;
+      --bar:#2f3a4a; --barText:#fff;
+      --line:#cfd6e2; --card:#eef2f7; --cardBorder:#d7dde6;
+      --accent:#2563eb; --ok:#16a34a; --soft:#fbfcfe;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px; background:var(--bg); color:var(--ink);
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    }
+    .wrap{max-width:1100px;margin:0 auto}
+    .sheet{
+      background:var(--sheet); border:1px solid var(--line); border-radius:14px;
+      padding:18px; box-shadow:0 10px 25px rgba(0,0,0,.06);
+    }
+
+    /* Top */
+    .top{
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+      flex-wrap:wrap; margin-bottom:14px;
+    }
+    .title{font-weight:900; font-size:18px}
+    .meta{display:flex; gap:10px; flex-wrap:wrap; color:var(--muted); font-size:13px; align-items:center}
+    .chip{
+      border:1px dashed var(--line); padding:6px 10px; border-radius:999px; background:#fafbfd;
+      display:flex; align-items:center; gap:8px;
+    }
+    .chip select{
+      border:1px solid var(--line);
+      border-radius:10px;
+      padding:6px 8px;
+      background:#fff;
+      font:inherit;
+      color:var(--ink);
+      outline:none;
+    }
+
+    /* Weeks bar */
+    .weeks{
+      border:1px solid var(--line); border-radius:12px; overflow:hidden;
+      margin-bottom:14px; background:var(--soft);
+    }
+    .weeksHead{
+      background:var(--bar); color:var(--barText);
+      padding:10px 12px; font-weight:900; text-transform:uppercase; letter-spacing:.7px; font-size:12px;
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+    }
+    .weeksHead small{font-weight:700; opacity:.85; text-transform:none; letter-spacing:0}
+    .weekBtns{
+      padding:12px;
+      display:grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap:10px;
+    }
+    @media (max-width: 860px){ .weekBtns{grid-template-columns:1fr;} }
+
+    .weekBtn{
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius:12px;
+      padding:12px 12px 10px;
+      cursor:pointer;
+      text-align:left;
+      min-height:56px;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .weekBtn:hover{border-color:#b9c3d6}
+    .weekBtn.active{
+      border-color: rgba(37,99,235,.45);
+      box-shadow:0 8px 16px rgba(37,99,235,.10);
+      background: rgba(37,99,235,.06);
+    }
+    .weekRange{font-weight:900}
+    .weekNote{color:var(--muted); font-size:12px}
+
+    /* Columns */
+    .grid{display:grid; grid-template-columns:repeat(3, 1fr); gap:14px}
+    @media (max-width: 860px){ .grid{grid-template-columns:1fr} }
+
+    .col{
+      border:1px solid var(--line); border-radius:12px; overflow:hidden;
+      background:var(--soft); display:flex; flex-direction:column; min-height:340px;
+    }
+    .colhead{
+      background:var(--bar); color:var(--barText);
+      padding:10px 12px; font-weight:900; text-transform:uppercase; letter-spacing:.7px; font-size:12px;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .count{
+      background:rgba(255,255,255,.14);
+      border:1px solid rgba(255,255,255,.18);
+      padding:3px 8px; border-radius:999px; font-weight:900; font-size:12px;
+    }
+
+    .tasks{padding:10px; display:flex; flex-direction:column; gap:10px; flex:1}
+    .task{
+      border:1px solid var(--cardBorder); background:var(--card); border-radius:12px;
+      padding:10px 10px 10px 12px; display:flex; gap:10px; align-items:flex-start;
+    }
+    .task input[type="checkbox"]{margin-top:3px; width:18px; height:18px; accent-color:var(--ok)}
+    .task textarea{
+      width:100%; min-height:42px; resize:vertical;
+      border:none; outline:none; background:transparent; font:inherit; color:var(--ink); line-height:1.25;
+    }
+    .metaRow{
+      display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+      margin-top:6px;
+    }
+    .task small{color:var(--muted); font-size:12px}
+    .del{
+      border:none; background:transparent; cursor:pointer; color:#6b7280; font-weight:900;
+      padding:2px 6px; border-radius:8px;
+    }
+    .del:hover{background:rgba(0,0,0,.06)}
+
+    .addRow{
+      padding:10px; border-top:1px solid var(--line); background:#fff;
+      display:flex; gap:10px; align-items:center; justify-content:space-between;
+    }
+    .addRow button{
+      border:1px solid var(--line); background:#fff; padding:8px 10px; border-radius:10px;
+      cursor:pointer; font-weight:900;
+    }
+    .addRow button:hover{border-color:#b9c3d6}
+
+    /* Reset controls (only) */
+    .appControls{
+      margin-top:18px;
+      display:flex;
+      justify-content:center;
+    }
+    .resetBtn{
+      border:1px solid #ffb4b4;
+      background:#ffecec;
+      padding:10px 18px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:900;
+      transition:0.2s;
+    }
+    .resetBtn:hover{
+      background:#ffdede;
+    }
+
+    .hint{
+      margin-top:10px; color:var(--muted); font-size:12px; text-align:center;
+    }
+
+    @media print{
+      body{background:#fff; padding:0}
+      .sheet{box-shadow:none; border-radius:0}
+      .addRow, .appControls, .hint{display:none}
+    }
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+  <div class="sheet">
+
+    <div class="top">
+      <div class="title">Органайзер на месяц (по неделям)</div>
+
+      <div class="meta">
+        <div class="chip">
+          <span>Месяц:</span>
+          <select id="monthSelect"></select>
+        </div>
+        <div class="chip">
+          <span>Год:</span>
+          <select id="yearSelect"></select>
+        </div>
+      </div>
+    </div>
+
+    <section class="weeks" aria-label="Выбор недели">
+      <div class="weeksHead">
+        <div id="weeksTitle">Недели месяца</div>
+        <small>Выбери неделю — задачи переключатся</small>
+      </div>
+      <div class="weekBtns" id="weekBtns"></div>
+    </section>
+
+    <div class="grid">
+      <section class="col">
+        <div class="colhead"><span>Анализ</span><span class="count" id="count-analysis">0</span></div>
+        <div class="tasks" id="tasks-analysis"></div>
+        <div class="addRow">
+          <button type="button" onclick="addTask('analysis')">+ Добавить</button>
+          <button type="button" onclick="clearDone('analysis')">Очистить выполн.</button>
+        </div>
+      </section>
+
+      <section class="col">
+        <div class="colhead"><span>Орг. часть</span><span class="count" id="count-org">0</span></div>
+        <div class="tasks" id="tasks-org"></div>
+        <div class="addRow">
+          <button type="button" onclick="addTask('org')">+ Добавить</button>
+          <button type="button" onclick="clearDone('org')">Очистить выполн.</button>
+        </div>
+      </section>
+
+      <section class="col">
+        <div class="colhead"><span>Текущие</span><span class="count" id="count-current">0</span></div>
+        <div class="tasks" id="tasks-current"></div>
+        <div class="addRow">
+          <button type="button" onclick="addTask('current')">+ Добавить</button>
+          <button type="button" onclick="clearDone('current')">Очистить выполн.</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ONLY RESET BUTTON, CENTERED -->
+    <div class="appControls">
+      <button class="resetBtn" type="button" onclick="resetAll()">🗑 Сбросить всё</button>
+    </div>
+
+    <div class="hint">
+      ✅ Всё сохраняется по каждому месяцу отдельно (localStorage).
+    </div>
+  </div>
+</div>
+
+<script>
+  const COLS = ["analysis","org","current"];
+  const STORAGE_KEY = "monthlyWeeklyOrganizer_v1";
+
+  const monthNames = [
+    "Январь","Февраль","Март","Апрель","Май","Июнь",
+    "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"
+  ];
+
+  function pad2(n){ return String(n).padStart(2,"0"); }
+  function daysInMonth(year, monthIndex){ return new Date(year, monthIndex + 1, 0).getDate(); }
+
+  function buildWeeks(year, monthIndex){
+    const last = daysInMonth(year, monthIndex);
+    const ranges = [
+      [1, Math.min(7,last)],
+      [8, Math.min(14,last)],
+      [15, Math.min(21,last)],
+      [22, Math.min(28,last)]
+    ];
+    if (last >= 29) ranges.push([29, last]);
+
+    return ranges.map((r, i)=>({
+      id: `w${i+1}`,
+      label: `${r[0]}–${r[1]}`,
+      note: `Неделя ${i+1}`,
+      range: r
+    }));
+  }
+
+  function monthKey(year, monthIndex){
+    return `${year}-${pad2(monthIndex+1)}`;
+  }
+
+  function defaultMonthData(weeks){
+    const tasks = {};
+    for (const w of weeks){
+      tasks[w.id] = { analysis:[], org:[], current:[] };
+    }
+    return { activeWeek: weeks[0]?.id || "w1", tasks };
+  }
+
+  function loadStore(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : { selected: null, months: {} };
+    }catch(e){
+      return { selected: null, months: {} };
+    }
+  }
+
+  function saveStore(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  }
+
+  let store = loadStore();
+
+  const monthSelect = document.getElementById("monthSelect");
+  const yearSelect = document.getElementById("yearSelect");
+  const weekBtnsEl = document.getElementById("weekBtns");
+  const weeksTitle = document.getElementById("weeksTitle");
+
+  function initSelects(){
+    monthSelect.innerHTML = monthNames.map((m, i)=>`<option value="${i}">${m}</option>`).join("");
+
+    const now = new Date();
+    const start = now.getFullYear() - 5;
+    const end = now.getFullYear() + 10;
+
+    let opts = "";
+    for (let y = start; y <= end; y++){
+      opts += `<option value="${y}">${y}</option>`;
+    }
+    yearSelect.innerHTML = opts;
+
+    let y = now.getFullYear();
+    let m = now.getMonth();
+    if (store.selected && typeof store.selected.year === "number" && typeof store.selected.month === "number"){
+      y = store.selected.year;
+      m = store.selected.month;
+    }
+
+    yearSelect.value = String(y);
+    monthSelect.value = String(m);
+
+    store.selected = { year: y, month: m };
+    saveStore();
+
+    monthSelect.addEventListener("change", onMonthYearChange);
+    yearSelect.addEventListener("change", onMonthYearChange);
+  }
+
+  function onMonthYearChange(){
+    store.selected = {
+      year: Number(yearSelect.value),
+      month: Number(monthSelect.value)
+    };
+    saveStore();
+    renderAll();
+  }
+
+  function getCurrentContext(){
+    const year = store.selected.year;
+    const monthIndex = store.selected.month;
+    const weeks = buildWeeks(year, monthIndex);
+    const key = monthKey(year, monthIndex);
+
+    if (!store.months[key]){
+      store.months[key] = defaultMonthData(weeks);
+      saveStore();
+    } else {
+      const md = store.months[key];
+      md.tasks ??= {};
+      for (const w of weeks){
+        md.tasks[w.id] ??= { analysis:[], org:[], current:[] };
+        for (const c of COLS) md.tasks[w.id][c] ??= [];
+      }
+      if (!weeks.find(w=>w.id === md.activeWeek)) md.activeWeek = weeks[0].id;
+      saveStore();
+    }
+
+    return { year, monthIndex, weeks, key, monthData: store.months[key] };
+  }
+
+  function renderWeekButtons(ctx){
+    weekBtnsEl.innerHTML = "";
+    const md = ctx.monthData;
+
+    ctx.weeks.forEach(w=>{
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "weekBtn" + (md.activeWeek === w.id ? " active" : "");
+      btn.innerHTML = `<div class="weekRange">${w.label}</div><div class="weekNote">${w.note}</div>`;
+      btn.addEventListener("click", ()=>{
+        md.activeWeek = w.id;
+        saveStore();
+        renderAll();
+      });
+      weekBtnsEl.appendChild(btn);
+    });
+  }
+
+  function taskElement(ctx, col, idx, task){
+    const row = document.createElement("div");
+    row.className = "task";
+    const label = ctx.weeks.find(w=>w.id===ctx.monthData.activeWeek)?.label || "";
+
+    row.innerHTML = `
+      <input type="checkbox" ${task.done ? "checked": ""} aria-label="Выполнено">
+      <div style="width:100%">
+        <textarea placeholder="Новая задача..."></textarea>
+        <div class="metaRow">
+          <small>Неделя: ${label}</small>
+          <button class="del" type="button" title="Удалить">✕</button>
+        </div>
+      </div>
+    `;
+
+    const cb = row.querySelector('input[type="checkbox"]');
+    const ta = row.querySelector("textarea");
+    const del = row.querySelector(".del");
+
+    ta.value = task.text || "";
+
+    cb.addEventListener("change", ()=>{
+      ctx.monthData.tasks[ctx.monthData.activeWeek][col][idx].done = cb.checked;
+      saveStore();
+      updateCounts(ctx);
+    });
+
+    ta.addEventListener("input", ()=>{
+      ctx.monthData.tasks[ctx.monthData.activeWeek][col][idx].text = ta.value;
+      saveStore();
+    });
+
+    del.addEventListener("click", ()=>{
+      ctx.monthData.tasks[ctx.monthData.activeWeek][col].splice(idx, 1);
+      saveStore();
+      renderColumn(ctx, col);
+      updateCounts(ctx);
+    });
+
+    return row;
+  }
+
+  function renderColumn(ctx, col){
+    const list = document.getElementById(`tasks-${col}`);
+    list.innerHTML = "";
+
+    const arr = ctx.monthData.tasks[ctx.monthData.activeWeek][col];
+
+    if (arr.length === 0){
+      const tip = document.createElement("div");
+      tip.className = "task";
+      const label = ctx.weeks.find(w=>w.id===ctx.monthData.activeWeek)?.label || "";
+      tip.innerHTML = `
+        <input type="checkbox" disabled>
+        <div style="width:100%">
+          <textarea disabled>Пока нет задач на эту неделю. Нажми “+ Добавить”.</textarea>
+          <div class="metaRow"><small>Неделя: ${label}</small><span></span></div>
+        </div>
+      `;
+      list.appendChild(tip);
+      return;
+    }
+
+    arr.forEach((t, i)=> list.appendChild(taskElement(ctx, col, i, t)));
+  }
+
+  function updateCounts(ctx){
+    for (const col of COLS){
+      const arr = ctx.monthData.tasks[ctx.monthData.activeWeek][col];
+      document.getElementById(`count-${col}`).textContent = arr.length;
+    }
+  }
+
+  function addTask(col){
+    const ctx = getCurrentContext();
+    ctx.monthData.tasks[ctx.monthData.activeWeek][col].push({ text:"", done:false });
+    saveStore();
+    renderColumn(ctx, col);
+    updateCounts(ctx);
+
+    const list = document.getElementById(`tasks-${col}`);
+    const areas = list.querySelectorAll("textarea");
+    areas[areas.length - 1]?.focus();
+  }
+
+  function clearDone(col){
+    const ctx = getCurrentContext();
+    const arr = ctx.monthData.tasks[ctx.monthData.activeWeek][col];
+    ctx.monthData.tasks[ctx.monthData.activeWeek][col] = arr.filter(t => !t.done);
+    saveStore();
+    renderColumn(ctx, col);
+    updateCounts(ctx);
+  }
+
+  function resetAll(){
+    if(confirm("Ты точно хочешь удалить ВСЕ данные?")){
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+  }
+
+  window.addTask = addTask;
+  window.clearDone = clearDone;
+  window.resetAll = resetAll;
+
+  function renderAll(){
+    const ctx = getCurrentContext();
+    const monthName = monthNames[ctx.monthIndex];
+    const totalDays = daysInMonth(ctx.year, ctx.monthIndex);
+
+    weeksTitle.textContent = `Недели: ${monthName} ${ctx.year} (${totalDays} дней)`;
+
+    renderWeekButtons(ctx);
+    for (const c of COLS) renderColumn(ctx, c);
+    updateCounts(ctx);
+  }
+
+  initSelects();
+  renderAll();
+</script>
+</body>
+</html>
